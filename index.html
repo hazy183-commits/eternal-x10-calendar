@@ -57,5 +57,28 @@
     <template id="eventTemplate"><article class="event-row"><div class="event-time"></div><div class="event-info"><div class="event-title-line"><h3></h3><span class="type-chip"></span></div><p class="event-details"></p><p class="event-description"></p></div></article></template>
     <script type="module" src="./src/enchantSimulator.js"></script>
     <script type="module" src="./src/main.js"></script>
+    <script type="module">
+      import { PREVIEW_ORIGIN, resolveFeature } from './src/siteFeatures.js';
+      const selection = location.origin === PREVIEW_ORIGIN ? new URLSearchParams(location.search).get('feature') : undefined;
+      const settings = {};
+      let portraitModule;
+      function syncFrintezzaPortrait() {
+        const enabled = resolveFeature('frintezza-portrait', settings, selection);
+        if (enabled && !portraitModule) portraitModule = import('./src/bossDetailsPl.js');
+        portraitModule?.then(({ setFrintezzaPortraitEnabled }) => setFrintezzaPortraitEnabled(enabled)).catch(error => {
+          portraitModule = undefined;
+          console.error('Cannot load Frintezza portrait', error);
+        });
+      }
+      window.addEventListener('orzel:site-settings-applied', event => {
+        Object.assign(settings, event.detail);
+        syncFrintezzaPortrait();
+      });
+      window.addEventListener('orzel:feature-changed', event => {
+        settings[event.detail.key] = event.detail.value;
+        syncFrintezzaPortrait();
+      });
+      syncFrintezzaPortrait();
+    </script>
   </body>
 </html>
