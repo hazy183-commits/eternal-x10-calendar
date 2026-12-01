@@ -12,7 +12,13 @@ import './mobileVisualFixes.css';
 // Vite serves public/ directly and copies it unchanged into production builds.
 const artworkBase = `${import.meta.env.BASE_URL}images/bosses/`;
 export const frintezzaPortrait = `${artworkBase}frintezza-detail.jpg?v=mask`;
+const calendarArtworkSelector = '#dailyEvents .event-row .event-thumb[data-boss-name]';
+const frintezzaPortraitSurfaces = `.boss-gallery .boss-card, #nextEventCard .event-art-large, ${calendarArtworkSelector}`;
 let frintezzaCardsPortraitEnabled = false;
+
+function isFrintezzaArtwork(url) {
+  return url.split('?')[0] === `${artworkBase}frintezza.webp`;
+}
 
 export function setFrintezzaCardsPortraitEnabled(enabled) {
   frintezzaCardsPortraitEnabled = enabled;
@@ -23,6 +29,10 @@ export function setFrintezzaCardsPortraitEnabled(enabled) {
   const featuredArt = document.querySelector('#nextEventCard .event-art-large');
   if (featuredArt && artworkNames.has(featuredArt)) {
     applyBossArtwork(featuredArt, artworkNames.get(featuredArt));
+  }
+  for (const thumb of document.querySelectorAll(calendarArtworkSelector)) {
+    const name = thumb.dataset.bossName;
+    if (isFrintezzaArtwork(bossArtworkUrl(name))) applyBossArtwork(thumb, name);
   }
 }
 const eventArtwork = new Map([
@@ -99,7 +109,8 @@ function paintArtwork(element, url) {
   element.style.setProperty('--boss-art', `url(${JSON.stringify(url)})`);
   // Keep artwork visible even if production CSS drops its helper selector.
   element.style.backgroundImage = `url(${JSON.stringify(url)})`;
-  element.style.backgroundPosition = url === frintezzaPortrait && element.matches('.boss-gallery .boss-card') ? '50% 24%' : 'center';
+  const isSmallPortrait = url === frintezzaPortrait && element.matches(`.boss-gallery .boss-card, ${calendarArtworkSelector}`);
+  element.style.backgroundPosition = isSmallPortrait ? '50% 24%' : 'center';
   element.style.backgroundSize = 'cover';
   element.style.backgroundRepeat = 'no-repeat';
   const placeholder = element.querySelector(':scope > span');
@@ -122,8 +133,8 @@ export function applyBossArtwork(element, name = '') {
   artworkNames.set(element, name);
   const defaultUrl = bossArtworkUrl(name);
   const useFrintezzaPortrait = frintezzaCardsPortraitEnabled
-    && defaultUrl.split('?')[0] === `${artworkBase}frintezza.webp`
-    && element.matches('.boss-gallery .boss-card, #nextEventCard .event-art-large');
+    && isFrintezzaArtwork(defaultUrl)
+    && element.matches(frintezzaPortraitSurfaces);
   const url = useFrintezzaPortrait ? frintezzaPortrait : defaultUrl;
   if (assigned.get(element) === url) {
     if (url && loadedArtworks.has(url)) paintArtwork(element, url);
