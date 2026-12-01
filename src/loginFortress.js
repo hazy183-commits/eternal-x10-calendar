@@ -82,6 +82,15 @@ export function startFortressLanding() {
 }
 
 export function installFortressLanding(layer, shell, authBox) {
+  const banner = document.createElement('div');
+  banner.className = 'fortress-banner';
+  banner.setAttribute('aria-hidden', 'true');
+  const crest = document.createElement('img');
+  crest.alt = '';
+  crest.width = 775;
+  crest.height = 465;
+  banner.append(crest);
+
   const approval = document.createElement('p');
   approval.className = 'fortress-approval';
   approval.dataset.fortressCopy = 'approval';
@@ -123,8 +132,11 @@ export function installFortressLanding(layer, shell, authBox) {
     content.hidden = !enabled;
     if (enabled) {
       localize();
+      crest.src = shell.querySelector('.ob-gate-brand img').getAttribute('src');
+      shell.querySelector('.ob-gate-header').prepend(banner);
       shell.querySelector('.ob-gate-grid').after(content);
     } else {
+      banner.remove();
       mediaTemplate.content.append(content);
     }
   }
