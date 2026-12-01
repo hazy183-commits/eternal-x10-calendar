@@ -1,3 +1,5 @@
+import './landingPremium.css';
+import { installFortressLanding } from './loginFortress.js';
 import { animateLandingFlags } from './landingFlagMotion.js';
 
 const YOUTUBE_CHANNEL='https://www.youtube.com/@orzelbialyfirstofight';
@@ -155,6 +157,7 @@ export function installPremiumLanding(){
     restorePoster(card);
   });
 
+  installFortressLanding(layer, shell, authBox);
   loadRandomChannelVideos(shell);
   return true;
 }
