@@ -115,6 +115,17 @@ export function installFortressLanding(layer, shell, authBox) {
     </section>
   </section>`;
   const content = mediaTemplate.content.firstElementChild;
+  const recruitment = content.querySelector('.fortress-recruit');
+  let recruitmentForm;
+
+  function placeRecruitmentForm() {
+    const form = authBox.querySelector(':scope > .ob-recruit-form-box');
+    if (!form) return;
+    recruitmentForm = form;
+    recruitment.append(form);
+  }
+
+  const recruitmentObserver = new MutationObserver(placeRecruitmentForm);
 
   function localize() {
     const copy = document.documentElement.lang === 'en' ? COPY.en : COPY.pl;
@@ -133,9 +144,13 @@ export function installFortressLanding(layer, shell, authBox) {
     if (enabled) {
       localize();
       crest.src = shell.querySelector('.ob-gate-brand img').getAttribute('src');
-      shell.querySelector('.ob-gate-header').prepend(banner);
+      layer.prepend(banner);
       shell.querySelector('.ob-gate-grid').after(content);
+      placeRecruitmentForm();
+      recruitmentObserver.observe(authBox, { childList: true });
     } else {
+      recruitmentObserver.disconnect();
+      if (recruitmentForm) authBox.append(recruitmentForm);
       banner.remove();
       mediaTemplate.content.append(content);
     }
