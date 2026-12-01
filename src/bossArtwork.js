@@ -11,7 +11,7 @@ import './mobileVisualFixes.css';
 
 // Vite serves public/ directly and copies it unchanged into production builds.
 const artworkBase = `${import.meta.env.BASE_URL}images/bosses/`;
-export const frintezzaPortrait = `${artworkBase}frintezza-detail.jpg`;
+export const frintezzaPortrait = `${artworkBase}frintezza-detail.jpg?v=mask`;
 let frintezzaGalleryPortraitEnabled = false;
 
 export function setFrintezzaGalleryPortraitEnabled(enabled) {
@@ -94,7 +94,7 @@ function paintArtwork(element, url) {
   element.style.setProperty('--boss-art', `url(${JSON.stringify(url)})`);
   // Keep artwork visible even if production CSS drops its helper selector.
   element.style.backgroundImage = `url(${JSON.stringify(url)})`;
-  element.style.backgroundPosition = url === frintezzaPortrait ? '50% 30%' : 'center';
+  element.style.backgroundPosition = url === frintezzaPortrait ? '50% 24%' : 'center';
   element.style.backgroundSize = 'cover';
   element.style.backgroundRepeat = 'no-repeat';
   const placeholder = element.querySelector(':scope > span');
