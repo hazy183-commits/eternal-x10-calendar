@@ -4,17 +4,27 @@ import './loginFortress.css';
 const FEATURE = 'login-fortress';
 const CHANNEL = 'https://www.youtube.com/@orzelbialyfirstofight';
 const settings = {};
-const VIDEOS = [
+const VIDEO_ID = /^[\w-]{11}$/;
+const VIDEO_CATALOG_KEY = 'orzel:login-video-catalog';
+const LAST_DRAW_KEY = 'orzel:login-last-video-draw';
+const FALLBACK_VIDEOS = [
   { id: 'e1OtqZkhExA', title: 'Fly High, White Eagle!', duration: '6:48' },
   { id: 'q5ymTOZ7T-E', title: 'The Cruma Boys in action! OrzełBiały', duration: '10:47' },
   { id: 'No6cJO1LPyc', title: 'Baium · Stop Party', duration: '16:00' },
+  { id: 'wZSEfBhp_FU', title: 'Boyz n the Cruma!', duration: '11:56' },
+  { id: 'DG_08uqm99M', title: 'Regular everyday PvP :)', duration: '5:20' },
+  { id: 'rgdt3eTrVOI', title: 'Sailren', duration: '8:16' },
+  { id: 'ivx0C58AeOI', title: 'Daily PvP', duration: '5:45' },
+  { id: '3976nI5MtJU', title: 'PvP · Salutuj', duration: '12:43' },
+  { id: 'qhvhGHWpUU0', title: 'Another boring day', duration: '12:18' },
+  { id: 'I9i1s9iXjyM', title: 'Yarger - Sekciarz', duration: '2:31' },
 ];
 
 const COPY = {
   pl: {
     recruit: 'Dołącz do Orła Białego',
-    invitation: 'Grasz na Eternal x10? Zbierz z nami party na PvP, stań na murach podczas siege i ruszaj na epiki. Jeśli lubisz grać dla ekipy, odezwij się do nas.',
-    contact: 'Napisz do nas',
+    invitation: 'Grasz na Eternal x10 i szukasz stałej ekipy? W Orle Białym gramy razem na PvP, siege i epikach, a między akcjami spotykamy się na Discordzie. Jeśli lubisz grać zespołowo i można na Tobie polegać, odezwij się. Napisz, jaką klasą grasz i kiedy zwykle jesteś online. Resztę obgadamy na Discordzie albo w grze.',
+    contact: 'Zgłoś się do klanu',
     films: 'Orły w akcji',
     channel: 'Wszystkie filmy na YouTube',
     approval: 'Nowe konto wymaga zatwierdzenia przez administrację.',
@@ -22,8 +32,8 @@ const COPY = {
   },
   en: {
     recruit: 'Join Orzeł Biały',
-    invitation: 'Playing on Eternal x10? Party up with us for PvP, defend the walls in sieges and take on epic bosses. If you play for the team, get in touch.',
-    contact: 'Get in touch',
+    invitation: 'Playing on Eternal x10 and looking for a regular group? We team up for PvP, sieges and epic bosses, and hang out on Discord between events. If you enjoy playing as a team and your party can count on you, get in touch. Tell us your class and when you’re usually online. We’ll chat on Discord or in-game.',
+    contact: 'Apply to join',
     films: 'Orzeł Biały in action',
     channel: 'All videos on YouTube',
     approval: 'New accounts require approval by a clan administrator.',
@@ -31,25 +41,79 @@ const COPY = {
   },
 };
 
+function readSaved(key) {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key));
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function save(key, value) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // The verified fallback pool also works without browser storage.
+  }
+}
+
+function drawVideos(catalog, previousIds) {
+  const unique = new Map(FALLBACK_VIDEOS.map(video => [video.id, video]));
+  for (const video of catalog) {
+    if (typeof video?.id === 'string' && VIDEO_ID.test(video.id) && typeof video.title === 'string' && video.title.trim()) {
+      unique.set(video.id, { ...unique.get(video.id), id: video.id, title: video.title.trim() });
+    }
+  }
+
+  const pool = [...unique.values()];
+  for (let index = pool.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [pool[index], pool[other]] = [pool[other], pool[index]];
+  }
+  const selection = pool.slice(0, 3);
+  if (selection.every(video => previousIds.includes(video.id))) {
+    selection[2] = pool.find(video => !previousIds.includes(video.id)) ?? selection[2];
+  }
+  return selection;
+}
+
+async function updateVideoCatalog() {
+  try {
+    const response = await fetch('/api/youtube-videos', { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return;
+    const { source, videos } = await response.json();
+    // Search-based sources can mix in videos from other channels.
+    if (['env-rss', 'youtube-rss', 'youtube-legacy-rss'].includes(source) && Array.isArray(videos) && videos.length) {
+      save(VIDEO_CATALOG_KEY, videos.slice(0, 40));
+    }
+  } catch {
+    // Keep using the saved catalog and verified fallback videos.
+  }
+}
+
 function filmCard({ id, title, duration }) {
+  const safeTitle = title.replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
   return `<article class="fortress-film">
-    <button class="fortress-play" type="button" data-fortress-video="${id}" aria-label="${title}">
+    <button class="fortress-play" type="button" data-fortress-video="${id}" aria-label="${safeTitle}">
       <img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async">
       <span class="fortress-play-icon" aria-hidden="true">▶</span>
-      <span class="fortress-duration">${duration}</span>
+      ${duration ? `<span class="fortress-duration">${duration}</span>` : ''}
     </button>
-    <h3>${title}</h3>
+    <h3>${safeTitle}</h3>
     <a class="fortress-watch" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer" data-fortress-watch="${id}" data-fortress-copy="watch"></a>
   </article>`;
 }
 
 function playClip(button) {
-  const clip = VIDEOS.find(video => video.id === button.dataset.fortressVideo);
-  if (!clip) return;
+  const id = button.dataset.fortressVideo;
+  if (!VIDEO_ID.test(id)) return;
   const player = document.createElement('iframe');
   player.className = 'fortress-player';
-  player.src = `https://www.youtube-nocookie.com/embed/${clip.id}?autoplay=1&rel=0`;
-  player.title = clip.title;
+  player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  player.title = button.getAttribute('aria-label');
   player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   player.allowFullscreen = true;
   player.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -111,12 +175,31 @@ export function installFortressLanding(layer, shell, authBox) {
         <h2 id="fortressFilmsTitle" data-fortress-copy="films"></h2>
         <a href="${CHANNEL}/videos" target="_blank" rel="noopener noreferrer" data-fortress-copy="channel"></a>
       </div>
-      <div class="fortress-film-grid">${VIDEOS.map(filmCard).join('')}</div>
+      <div class="fortress-film-grid"></div>
     </section>
   </section>`;
   const content = mediaTemplate.content.firstElementChild;
   const recruitment = content.querySelector('.fortress-recruit');
+  const videoGrid = content.querySelector('.fortress-film-grid');
   let recruitmentForm;
+  let loginWasOpen = false;
+  let lastDraw = readSaved(LAST_DRAW_KEY).slice(0, 3);
+  let catalogRefresh;
+
+  function rotateVideos() {
+    const videos = drawVideos(readSaved(VIDEO_CATALOG_KEY), lastDraw);
+    lastDraw = videos.map(video => video.id);
+    save(LAST_DRAW_KEY, lastDraw);
+    videoGrid.innerHTML = videos.map(filmCard).join('');
+    localize();
+    catalogRefresh ??= updateVideoCatalog().finally(() => { catalogRefresh = undefined; });
+  }
+
+  function syncLoginVideos() {
+    const isOpen = layer.classList.contains('open') && content.isConnected;
+    if (isOpen && !loginWasOpen) rotateVideos();
+    loginWasOpen = isOpen;
+  }
 
   function placeRecruitmentForm() {
     const form = authBox.querySelector(':scope > .ob-recruit-form-box');
@@ -148,7 +231,9 @@ export function installFortressLanding(layer, shell, authBox) {
       shell.querySelector('.ob-gate-grid').after(content);
       placeRecruitmentForm();
       recruitmentObserver.observe(authBox, { childList: true });
+      syncLoginVideos();
     } else {
+      loginWasOpen = false;
       recruitmentObserver.disconnect();
       if (recruitmentForm) authBox.append(recruitmentForm);
       banner.remove();
@@ -170,6 +255,11 @@ export function installFortressLanding(layer, shell, authBox) {
   window.addEventListener('orzel:feature-changed', event => {
     settings[event.detail.key] = event.detail.value;
     refresh();
+  });
+  const loginObserver = new MutationObserver(syncLoginVideos);
+  loginObserver.observe(layer, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && loginWasOpen) rotateVideos();
   });
   const languageObserver = new MutationObserver(localize);
   languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
