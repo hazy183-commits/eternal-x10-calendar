@@ -260,6 +260,35 @@
   outline-offset: 4px;
 }
 
+#memberAuthLayer.ob-fortress .fortress-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+#memberAuthLayer.ob-fortress .fortress-quick-links button,
+.fortress-video-close {
+  padding: 8px 14px;
+  min-height: 40px;
+  border: 1px solid var(--fortress-line);
+  border-radius: 4px;
+  background: #101926ed;
+  color: var(--fortress-ink);
+  font: 600 .875rem/1.35 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#memberAuthLayer.ob-fortress .fortress-quick-links button:hover,
+.fortress-video-close:hover {
+  border-color: var(--fortress-accent);
+  color: #fff;
+}
+
+.fortress-content h2[tabindex="-1"] {
+  scroll-margin-top: clamp(18px, 4vw, 52px);
+}
+
 .fortress-content {
   grid-column: 1 / -1;
   min-width: 0;
@@ -366,6 +395,15 @@
   border: 0;
   background: #202a39;
   color: #fff;
+}
+
+.fortress-video-frame {
+  background: #0c131e;
+}
+
+.fortress-video-close {
+  display: block;
+  margin: 8px 12px;
 }
 
 .fortress-play {

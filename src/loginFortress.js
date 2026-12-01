@@ -25,6 +25,10 @@ const COPY = {
     recruit: 'Dołącz do Orła Białego',
     invitation: 'Grasz na Eternal x10 i szukasz stałej ekipy? W Orle Białym gramy razem na PvP, siege i epikach, a między akcjami spotykamy się na Discordzie. Jeśli lubisz grać zespołowo i można na Tobie polegać, odezwij się. Napisz, jaką klasą grasz i kiedy zwykle jesteś online. Resztę obgadamy na Discordzie albo w grze.',
     contact: 'Zgłoś się do klanu',
+    discover: 'Poznaj klan',
+    highlights: 'Zobacz nasze akcje',
+    quickLinks: 'Na skróty',
+    closeVideo: 'Zamknij odtwarzacz',
     films: 'Orły w akcji',
     channel: 'Wszystkie filmy na YouTube',
     approval: 'Nowe konto wymaga zatwierdzenia przez administrację.',
@@ -34,6 +38,10 @@ const COPY = {
     recruit: 'Join Orzeł Biały',
     invitation: 'Playing on Eternal x10 and looking for a regular group? We team up for PvP, sieges and epic bosses, and hang out on Discord between events. If you enjoy playing as a team and your party can count on you, get in touch. Tell us your class and when you’re usually online. We’ll chat on Discord or in-game.',
     contact: 'Apply to join',
+    discover: 'Get to know the clan',
+    highlights: 'Watch us in action',
+    quickLinks: 'Quick links',
+    closeVideo: 'Close player',
     films: 'Orzeł Biały in action',
     channel: 'All videos on YouTube',
     approval: 'New accounts require approval by a clan administrator.',
@@ -117,8 +125,7 @@ function playClip(button) {
   player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   player.allowFullscreen = true;
   player.referrerPolicy = 'strict-origin-when-cross-origin';
-  button.replaceWith(player);
-  player.focus();
+  return player;
 }
 
 function isFortressEnabled() {
@@ -165,28 +172,71 @@ export function installFortressLanding(layer, shell, authBox) {
   mediaTemplate.innerHTML = `<section class="fortress-content" hidden>
     <section class="fortress-recruit" aria-labelledby="fortressRecruitTitle">
       <div>
-        <h2 id="fortressRecruitTitle" data-fortress-copy="recruit"></h2>
+        <h2 tabindex="-1" id="fortressRecruitTitle" data-fortress-copy="recruit"></h2>
         <p data-fortress-copy="invitation"></p>
       </div>
       <button type="button" data-ob-recruit-write data-fortress-copy="contact"></button>
     </section>
     <section aria-labelledby="fortressFilmsTitle">
       <div class="fortress-films-heading">
-        <h2 id="fortressFilmsTitle" data-fortress-copy="films"></h2>
+        <h2 tabindex="-1" id="fortressFilmsTitle" data-fortress-copy="films"></h2>
         <a href="${CHANNEL}/videos" target="_blank" rel="noopener noreferrer" data-fortress-copy="channel"></a>
       </div>
       <div class="fortress-film-grid"></div>
     </section>
   </section>`;
   const content = mediaTemplate.content.firstElementChild;
+  const quickLinks = document.createElement('nav');
+  quickLinks.className = 'fortress-quick-links';
+  quickLinks.innerHTML = `
+    <button type="button" data-fortress-target="fortressRecruitTitle" data-fortress-copy="discover"></button>
+    <button type="button" data-fortress-target="fortressFilmsTitle" data-fortress-copy="highlights"></button>`;
+  quickLinks.addEventListener('click', event => {
+    const button = event.target.closest('[data-fortress-target]');
+    const heading = button && content.querySelector('#' + button.dataset.fortressTarget);
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({
+      block: 'start',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  });
   const recruitment = content.querySelector('.fortress-recruit');
   const videoGrid = content.querySelector('.fortress-film-grid');
   let recruitmentForm;
   let loginWasOpen = false;
   let lastDraw = readSaved(LAST_DRAW_KEY).slice(0, 3);
   let catalogRefresh;
+  let activeVideo;
+
+  function closeVideo(restoreFocus = false) {
+    if (!activeVideo) return;
+    const { frame, thumbnail } = activeVideo;
+    frame.replaceWith(thumbnail);
+    activeVideo = undefined;
+    if (restoreFocus) thumbnail.focus({ preventScroll: true });
+  }
+
+  function openVideo(thumbnail) {
+    const player = playClip(thumbnail);
+    if (!player) return;
+    closeVideo();
+    const frame = document.createElement('div');
+    frame.className = 'fortress-video-frame';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'fortress-video-close';
+    close.dataset.fortressCopy = 'closeVideo';
+    close.addEventListener('click', () => closeVideo(true));
+    frame.append(player, close);
+    thumbnail.replaceWith(frame);
+    activeVideo = { frame, thumbnail };
+    localize();
+    close.focus({ preventScroll: true });
+  }
 
   function rotateVideos() {
+    closeVideo();
     const videos = drawVideos(readSaved(VIDEO_CATALOG_KEY), lastDraw);
     lastDraw = videos.map(video => video.id);
     save(LAST_DRAW_KEY, lastDraw);
@@ -198,6 +248,7 @@ export function installFortressLanding(layer, shell, authBox) {
   function syncLoginVideos() {
     const isOpen = layer.classList.contains('open') && content.isConnected;
     if (isOpen && !loginWasOpen) rotateVideos();
+    if (!isOpen && loginWasOpen) closeVideo();
     loginWasOpen = isOpen;
   }
 
@@ -212,7 +263,11 @@ export function installFortressLanding(layer, shell, authBox) {
 
   function localize() {
     const copy = document.documentElement.lang === 'en' ? COPY.en : COPY.pl;
-    for (const element of content.querySelectorAll('[data-fortress-copy]')) {
+    quickLinks.setAttribute('aria-label', copy.quickLinks);
+    for (const element of [
+      ...quickLinks.querySelectorAll('[data-fortress-copy]'),
+      ...content.querySelectorAll('[data-fortress-copy]'),
+    ]) {
       element.textContent = copy[element.dataset.fortressCopy];
     }
     approval.textContent = copy.approval;
@@ -228,12 +283,15 @@ export function installFortressLanding(layer, shell, authBox) {
       localize();
       crest.src = shell.querySelector('.ob-gate-brand img').getAttribute('src');
       layer.prepend(banner);
+      shell.querySelector('.ob-gate-brand').append(quickLinks);
       shell.querySelector('.ob-gate-grid').after(content);
       placeRecruitmentForm();
       recruitmentObserver.observe(authBox, { childList: true });
       syncLoginVideos();
     } else {
       loginWasOpen = false;
+      closeVideo();
+      quickLinks.remove();
       recruitmentObserver.disconnect();
       if (recruitmentForm) authBox.append(recruitmentForm);
       banner.remove();
@@ -243,7 +301,13 @@ export function installFortressLanding(layer, shell, authBox) {
 
   content.addEventListener('click', event => {
     const button = event.target.closest('[data-fortress-video]');
-    if (button) playClip(button);
+    if (button) openVideo(button);
+  });
+  content.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && activeVideo?.frame.contains(event.target)) {
+      event.preventDefault();
+      closeVideo(true);
+    }
   });
   window.addEventListener('orzel:site-settings-applied', event => {
     Object.assign(settings, event.detail);
