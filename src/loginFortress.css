@@ -1,5 +1,5 @@
 #memberAuthLayer.ob-fortress {
-  --fortress-gutter: max(clamp(20px, 5vw, 88px), calc((100% - 1440px) / 2));
+  --fortress-gutter: max(clamp(16px, 5vw, 88px), calc((100% - 1280px) / 2));
   --fortress-ink: #f2f4f8;
   --fortress-muted: #c5ceda;
   --fortress-line: #5c6e8577;
@@ -16,9 +16,6 @@
 }
 
 #memberAuthLayer.ob-fortress .ob-gate-shell {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, .75fr);
-  column-gap: clamp(24px, 6vw, 112px);
   width: 100%;
   max-width: none;
   min-height: 100dvh;
@@ -50,9 +47,9 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  min-height: min(660px, 72svh);
+  min-height: clamp(225px, 34svh, 390px);
   box-sizing: border-box;
-  padding: 90px 0 clamp(42px, 7vw, 112px);
+  padding: 72px 0 clamp(22px, 4vw, 48px);
   border: 0;
   text-align: left;
   background: none;
@@ -73,8 +70,8 @@
   inset: 0;
   content: '';
   background:
-    linear-gradient(0deg, #0a1019 0%, #0a1019ed 7%, #0a101933 49%, #0a10191a 100%),
-    linear-gradient(90deg, #080e1822 0%, #080e1822 44%, #080e1888 74%, #080e18b8 100%);
+    linear-gradient(0deg, #0a1019f7 0%, #0a1019d9 35%, #0a10194d 76%, #0a10192e 100%),
+    linear-gradient(90deg, #080e187a 0%, #080e1826 48%, #080e1852 100%);
 }
 
 #memberAuthLayer.ob-fortress .fortress-banner img {
@@ -115,13 +112,15 @@
 
 #memberAuthLayer.ob-fortress .ob-gate-brand {
   position: relative;
-  display: grid;
-  gap: 16px;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 38px);
   min-width: 0;
 }
 
 #memberAuthLayer.ob-fortress .ob-gate-brand img {
-  width: clamp(82px, 8vw, 120px);
+  flex: 0 0 auto;
+  width: clamp(82px, 9.5vw, 136px);
   height: auto;
   aspect-ratio: 775 / 465;
   object-fit: contain;
@@ -143,37 +142,43 @@
 #memberAuthLayer.ob-fortress .ob-gate-brand h1 {
   margin: 0;
   color: #f6f7fa;
-  font: 700 clamp(2.5rem, 4.65vw, 5.6rem)/1.04 Cinzel, Georgia, serif;
+  font: 700 clamp(2.35rem, 6vw, 6.25rem)/1.04 Cinzel, Georgia, serif;
   letter-spacing: 0;
   background: none;
   text-shadow: 0 2px 16px #05080e;
 }
 
 #memberAuthLayer.ob-fortress .ob-gate-grid {
-  display: flex;
-  position: static;
-  align-items: center;
-  justify-content: flex-end;
-  padding: clamp(80px, 10vw, 124px) 0 clamp(28px, 5vw, 74px);
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--fortress-line);
+  border-top: 2px solid #b24b5c;
+  border-radius: 6px;
+  background: linear-gradient(120deg, #111a28f5, #101925ec);
+  box-shadow: 0 22px 65px #03060c70;
 }
 
 #memberAuthLayer.ob-fortress .ob-gate-login-slot {
-  width: min(100%, 490px);
+  width: 100%;
+  min-width: 0;
+  border-right: 1px solid var(--fortress-line);
 }
 
 #memberAuthLayer.ob-fortress .member-auth-box {
-  padding: clamp(22px, 3.2vw, 46px) !important;
-  border: 1px solid var(--fortress-line) !important;
-  border-top: 2px solid #b24b5c !important;
-  border-radius: 4px;
-  background: linear-gradient(150deg, #171f2de8, #0b111bf5) !important;
-  box-shadow: 0 22px 65px #03060c70 !important;
+  padding: clamp(22px, 3.2vw, 44px) !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--fortress-ink);
+  text-align: left !important;
 }
 
 #memberAuthLayer.ob-fortress .member-auth-box h2 {
   color: #f6f7fa !important;
-  font: 700 clamp(1.6rem, 2.45vw, 2.65rem)/1.15 Cinzel, Georgia, serif !important;
+  font: 700 clamp(1.55rem, 2.4vw, 2.4rem)/1.15 Cinzel, Georgia, serif !important;
   text-shadow: none !important;
 }
 
@@ -224,7 +229,7 @@
 }
 
 #memberAuthLayer.ob-fortress .member-submit,
-#memberAuthLayer.ob-fortress .fortress-recruit button,
+#memberAuthLayer.ob-fortress .fortress-recruit > button,
 #memberAuthLayer.ob-fortress .ob-recruit-send {
   min-height: 46px;
   border: 1px solid #dc5364 !important;
@@ -234,7 +239,7 @@
 }
 
 #memberAuthLayer.ob-fortress .member-submit:hover,
-#memberAuthLayer.ob-fortress .fortress-recruit button:hover,
+#memberAuthLayer.ob-fortress .fortress-recruit > button:hover,
 #memberAuthLayer.ob-fortress .ob-recruit-send:hover {
   background: #bc3045 !important;
 }
@@ -260,14 +265,6 @@
   outline-offset: 4px;
 }
 
-#memberAuthLayer.ob-fortress .fortress-quick-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-#memberAuthLayer.ob-fortress .fortress-quick-links button,
 .fortress-video-close {
   padding: 8px 14px;
   min-height: 40px;
@@ -279,37 +276,30 @@
   cursor: pointer;
 }
 
-#memberAuthLayer.ob-fortress .fortress-quick-links button:hover,
 .fortress-video-close:hover {
   border-color: var(--fortress-accent);
   color: #fff;
 }
 
-.fortress-content h2[tabindex="-1"] {
-  scroll-margin-top: clamp(18px, 4vw, 52px);
-}
-
 .fortress-content {
-  grid-column: 1 / -1;
   min-width: 0;
-  padding: 0 0 clamp(36px, 6vw, 90px);
   margin: 0;
+  padding: clamp(26px, 3.75vw, 52px) 0 clamp(38px, 6vw, 90px);
 }
 
 .fortress-recruit {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px 36px;
-  align-items: center;
-  padding: clamp(22px, 3vw, 42px);
-  border-block: 1px solid var(--fortress-line);
-  margin-bottom: clamp(30px, 4vw, 62px);
-  background: linear-gradient(105deg, #121c2bea, #0d1622ed);
+  min-width: 0;
+  padding: clamp(22px, 3.2vw, 44px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
 }
 
 #memberAuthLayer.ob-fortress .fortress-recruit .ob-recruit-form-box {
-  grid-column: 1 / -1;
   width: min(100%, 620px);
+  box-sizing: border-box;
   margin: 0;
   border-color: var(--fortress-line);
 }
@@ -332,6 +322,7 @@
   font: 400 1rem/1.65 Inter, system-ui, sans-serif;
 }
 
+.fortress-recruit h2,
 .fortress-content h2 {
   margin: 0;
   font: 600 clamp(1.45rem, 2.4vw, 2.5rem)/1.2 Cinzel, Georgia, serif;
@@ -339,7 +330,6 @@
 }
 
 .fortress-recruit button {
-  justify-self: start;
   padding: 10px 24px;
   font: 700 .95rem/1.2 Inter, system-ui, sans-serif;
   cursor: pointer;
@@ -367,6 +357,8 @@
   border-radius: 4px;
   overflow: hidden;
   background: #111b29ef;
+  display: flex;
+  flex-direction: column;
 }
 
 .fortress-film h3 {
@@ -382,7 +374,9 @@
 
 .fortress-watch {
   display: inline-block;
-  margin: 0 16px;
+  align-self: flex-start;
+  margin: auto 16px 0;
+  padding-top: 4px;
   font-size: .875rem;
 }
 
@@ -443,31 +437,33 @@
   font: 600 .8rem Inter, system-ui, sans-serif;
 }
 
-@media (max-width: 780px) {
-  #memberAuthLayer.ob-fortress .ob-gate-shell { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 760px) {
   #memberAuthLayer.ob-fortress .ob-gate-header {
-    min-height: clamp(215px, 43vw, 325px);
-    padding: 78px 0 22px;
+    min-height: clamp(174px, 32svh, 245px);
+    padding: 62px 0 22px;
   }
-  #memberAuthLayer.ob-fortress .fortress-banner {
-    background-position: 24% 39%;
-  }
+
+  #memberAuthLayer.ob-fortress .fortress-banner { background-position: 24% 39%; }
   #memberAuthLayer.ob-fortress .fortress-banner::after {
-    background: linear-gradient(0deg, #0a1019f5 0%, #0a1019c9 59%, #0a10191c 100%);
+    background: linear-gradient(0deg, #0a1019f5 0%, #0a1019cb 60%, #0a10191c 100%);
   }
   #memberAuthLayer.ob-fortress .fortress-banner img {
     left: calc(24% - .04 * max(100cqw, 150cqh));
   }
-  #memberAuthLayer.ob-fortress .ob-gate-brand { gap: 8px; }
-  #memberAuthLayer.ob-fortress .ob-gate-brand img { width: 76px; }
-  #memberAuthLayer.ob-fortress .ob-gate-grid {
-    justify-content: flex-start;
-    padding: 0 0 30px;
+
+  #memberAuthLayer.ob-fortress .ob-gate-brand { flex-wrap: nowrap; }
+  #memberAuthLayer.ob-fortress .ob-gate-brand img { width: clamp(58px, 15vw, 82px); }
+  #memberAuthLayer.ob-fortress .ob-gate-brand h1 { font-size: clamp(1.45rem, 5.5vw, 2.8rem); }
+  #memberAuthLayer.ob-fortress .ob-gate-brand span { font-size: .68rem; }
+
+  #memberAuthLayer.ob-fortress .ob-gate-grid { grid-template-columns: minmax(0, 1fr); }
+  #memberAuthLayer.ob-fortress .ob-gate-login-slot {
+    border-right: 0;
+    border-bottom: 1px solid var(--fortress-line);
   }
-  .fortress-recruit { grid-template-columns: minmax(0, 1fr); }
-  .fortress-film-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fortress-film-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 }
 
-@media (max-width: 490px) {
+@media (max-width: 500px) {
   .fortress-film-grid { grid-template-columns: minmax(0, 1fr); }
 }
