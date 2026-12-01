@@ -11,6 +11,16 @@ import './mobileVisualFixes.css';
 
 // Vite serves public/ directly and copies it unchanged into production builds.
 const artworkBase = `${import.meta.env.BASE_URL}images/bosses/`;
+export const frintezzaPortrait = `${artworkBase}frintezza-detail.jpg`;
+let frintezzaGalleryPortraitEnabled = false;
+
+export function setFrintezzaGalleryPortraitEnabled(enabled) {
+  frintezzaGalleryPortraitEnabled = enabled;
+  for (const card of document.querySelectorAll('.boss-gallery .boss-card')) {
+    const name = card.querySelector('span')?.firstChild?.textContent?.trim();
+    if (name?.toLowerCase() === 'frintezza') applyBossArtwork(card, name);
+  }
+}
 const eventArtwork = new Map([
   ['olympiad', '/images/events/olympiad.jpg'],
   ['klanowe pvp', '/images/events/clan-pvp.webp'],
@@ -84,7 +94,7 @@ function paintArtwork(element, url) {
   element.style.setProperty('--boss-art', `url(${JSON.stringify(url)})`);
   // Keep artwork visible even if production CSS drops its helper selector.
   element.style.backgroundImage = `url(${JSON.stringify(url)})`;
-  element.style.backgroundPosition = 'center';
+  element.style.backgroundPosition = url === frintezzaPortrait ? '50% 30%' : 'center';
   element.style.backgroundSize = 'cover';
   element.style.backgroundRepeat = 'no-repeat';
   const placeholder = element.querySelector(':scope > span');
@@ -104,7 +114,10 @@ function loadArtwork(element, url) {
 }
 
 export function applyBossArtwork(element, name = '') {
-  const url = bossArtworkUrl(name);
+  const useFrintezzaPortrait = frintezzaGalleryPortraitEnabled
+    && name.trim().toLowerCase() === 'frintezza'
+    && element.matches('.boss-gallery .boss-card');
+  const url = useFrintezzaPortrait ? frintezzaPortrait : bossArtworkUrl(name);
   if (assigned.get(element) === url) {
     if (url && loadedArtworks.has(url)) paintArtwork(element, url);
     return;

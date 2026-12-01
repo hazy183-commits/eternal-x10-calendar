@@ -1,4 +1,4 @@
-import { bossArtworkUrl } from './bossArtwork.js';
+import { bossArtworkUrl, frintezzaPortrait, setFrintezzaGalleryPortraitEnabled } from './bossArtwork.js';
 
 const d = (name, chance, qty, grade = '') => ({ name, chance, qty, grade });
 
@@ -236,7 +236,6 @@ function ensureModal() {
 function statMarkup(label, value) { return `<div class="boss-info-pl-stat"><span>${label}</span><b>${formatValue(value)}</b></div>`; }
 function dropMarkup(item) { return `<div class="boss-info-pl-drop-row ${item.grade === 'EPIC' ? 'epic' : ''}"><b>${esc(item.name)}${item.grade && item.grade !== 'EPIC' ? ` <small>[${esc(item.grade)}]</small>` : ''}</b><span class="chance">${esc(item.chance)}</span><span class="qty">${esc(item.qty)}</span></div>`; }
 
-const frintezzaPortrait = `${import.meta.env.BASE_URL}images/bosses/frintezza-detail.jpg`;
 let frintezzaPortraitEnabled = false;
 
 function paintBossDetailsArt(modal, name) {
@@ -251,6 +250,7 @@ function paintBossDetailsArt(modal, name) {
 
 export function setFrintezzaPortraitEnabled(enabled) {
   frintezzaPortraitEnabled = enabled;
+  setFrintezzaGalleryPortraitEnabled(enabled);
   const modal = document.querySelector('#bossInfoModalPl.open');
   if (modal?.querySelector('#bossInfoPlTitle')?.textContent === 'Frintezza') {
     paintBossDetailsArt(modal, 'Frintezza');
