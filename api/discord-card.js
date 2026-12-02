@@ -1,3 +1,4 @@
+import { writtenQuotes, splitWrittenQuote } from '../lib/writtenDiscordQuotes.js';
 import { discordQuote } from '../lib/discordQuotes.js';
 import { christmasIllustration } from '../lib/christmasIllustration.js';
 import sharp from 'sharp';
@@ -127,6 +128,12 @@ const RALLY_EVENT_OPENERS = {
 
 function rallyLines(name, date, time, kind, quote) {
   if (quote === 'none') return ['', ''];
+  const written = /^w-([a-z-]+)-(\d{1,2})$/.exec(quote ?? '');
+  if (written) {
+    const [, category, index] = written;
+    const line = Object.hasOwn(writtenQuotes, category) ? writtenQuotes[category][Number(index)] : undefined;
+    return line ? splitWrittenQuote(line) : ['', ''];
+  }
   if (/^[0-9]{1,15}$/.test(quote ?? '')) {
     const index = Number(quote);
     return discordQuote(index, kind === 'siege' ? 'siege' : eventScene(name, kind));
@@ -210,6 +217,7 @@ const fontDir=new URL('../node_modules/dejavu-fonts-ttf/ttf/',import.meta.url).p
 const fontFiles=['DejaVuSans.ttf','DejaVuSans-Bold.ttf','DejaVuSerif.ttf','DejaVuSerif-Bold.ttf','DejaVuSerif-Italic.ttf'].map(p=>fontDir+p);
 const cinematic = u.searchParams.get('layout') !== 'classic';
 const [headline, invitation] = rallyLines(name, date, time, kind, u.searchParams.get('q'));
+const continuedQuote = Boolean(invitation && u.searchParams.get('q')?.startsWith('w-'));
 const [glow, particle, intensity, shape, count, rightGlow = glow] = await sceneEffects(sceneKey, eventSceneImage);
 const cinematicSvg = cinematic ? `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
 <defs>
@@ -246,8 +254,8 @@ const cinematicSvg = cinematic ? `<svg xmlns="http://www.w3.org/2000/svg" width=
 <text x="838" y="651" fill="#f5d9c7" font-size="20">${esc(date)}</text>
 </g>
 <path d="M68 689V761" stroke="#ed785a" stroke-width="4" stroke-linecap="round"/>
-<text x="90" y="719" fill="#fff0d5" stroke="#190a0d" stroke-width="2" paint-order="stroke" font-size="${Math.min(31, Math.floor(1200 / (headline.length + 2)))}" font-family="DejaVu Serif" font-weight="700" letter-spacing=".35">${headline ? `„${esc(headline)}”` : ''}</text>
-<text x="90" y="754" fill="#efb59a" font-size="22" font-family="DejaVu Sans">${esc(invitation)}</text>
+<text x="90" y="719" fill="#fff0d5" stroke="#190a0d" stroke-width="2" paint-order="stroke" font-size="${Math.min(31, Math.floor(1200 / (headline.length + 2)))}" font-family="DejaVu Serif" font-weight="700" letter-spacing=".35">${headline ? `„${esc(headline)}${continuedQuote ? '' : '”'}` : ''}</text>
+<text x="90" y="754" fill="#efb59a" font-size="22" font-family="DejaVu Sans">${esc(invitation)}${continuedQuote ? '”' : ''}</text>
 </svg>` : svg;
 const seasonalSvg = holiday && !holidayIllustration ? cinematicSvg.replace('</svg>', holidayScenery(1200, sceneKey, kind) + '</svg>') : cinematicSvg;
 const overlay=new Resvg(seasonalSvg,{fitTo:{mode:'width',value:1200},font:{fontFiles,fontDirs:[fontDir],loadSystemFonts:true,defaultFontFamily:'DejaVu Sans'}}).render().asPng();
