@@ -1,3 +1,4 @@
+import { writtenQuotes, writtenQuoteCategory, splitWrittenQuote } from '../lib/writtenDiscordQuotes.js';
 import { quoteTrial } from '../lib/quoteTrial.js';
 import { christmasIllustration } from '../lib/christmasIllustration.js';
 import sharp from 'sharp';
@@ -395,9 +396,13 @@ const gatheringMinutes = startMinutes === null ? null : (startMinutes + 1410) % 
 const gatheringTime = gatheringMinutes === null ? '' :
   String(Math.floor(gatheringMinutes / 60)).padStart(2, '0') + ':' + String(gatheringMinutes % 60).padStart(2, '0');
 const gatheringLabel = gatheringTime ? 'Zbiórka ' + gatheringTime + ' · Hunter Village' : 'Zbiórka w Hunter Village';
-const trialIndex = u.searchParams.get('q');
-const cardQuote = u.searchParams.get('quotes') === 'trial' && /^\d{1,15}$/.test(trialIndex ?? '')
-  ? quoteTrial(Number(trialIndex)) : rallyLines(name, date, time, kind, trialIndex);
+const quoteParam = u.searchParams.get('q');
+const pool = writtenQuotes[writtenQuoteCategory(key, kind)];
+const useWrittenQuote = u.searchParams.get('quotes') === 'written';
+const quote = pool[Number(quoteParam) % pool.length] ?? pool[0];
+const cardQuote = useWrittenQuote ? splitWrittenQuote(quote)
+  : (u.searchParams.get('quotes') === 'trial' && /^\d{1,15}$/.test(quoteParam ?? '')
+    ? quoteTrial(Number(quoteParam)) : rallyLines(name, date, time, kind, quoteParam));
 const rallySvg = cardQuote.map((line, index) =>
   `<text x="600" y="${687 + index * 39}" text-anchor="middle" fill="${index === 0 ? 'url(#gold)' : '#f6f0e6'}" stroke="#100b08" stroke-width="3" paint-order="stroke" font-size="${index === 0 ? 35 : 26}" font-family="DejaVu Serif" font-weight="${index === 0 ? 700 : 400}" font-style="${index === 0 ? 'normal' : 'italic'}">${esc(line)}</text>`
 ).join('');
@@ -456,8 +461,8 @@ const cinematicSvg = cinematic ? `<svg xmlns="http://www.w3.org/2000/svg" width=
 <text x="838" y="651" fill="#f5d9c7" font-size="20">${esc(date)}</text>
 </g>
 <path d="M68 689V761" stroke="#ed785a" stroke-width="4" stroke-linecap="round"/>
-<text x="90" y="719" fill="#fff0d5" stroke="#190a0d" stroke-width="2" paint-order="stroke" font-size="${Math.min(31, Math.floor(1200 / (headline.length + 2)))}" font-family="DejaVu Serif" font-weight="700" letter-spacing=".35">„${esc(headline)}”</text>
-<text x="90" y="754" fill="#efb59a" font-size="22" font-family="DejaVu Sans">${esc(invitation)}</text>
+<text x="90" y="719" fill="#fff0d5" stroke="#190a0d" stroke-width="2" paint-order="stroke" font-size="${Math.min(31, Math.floor(1200 / (headline.length + 2)))}" font-family="DejaVu Serif" font-weight="700" letter-spacing=".35">„${esc(headline)}${useWrittenQuote && invitation ? '' : '”'}</text>
+<text x="90" y="754" fill="#efb59a" font-size="22" font-family="DejaVu Sans">${esc(invitation)}${useWrittenQuote && invitation ? '”' : ''}</text>
 </svg>` : svg;
 const seasonalSvg = holiday && !holidayIllustration ? cinematicSvg.replace('</svg>', holidayScenery(1200, sceneKey, kind) + '</svg>') : cinematicSvg;
 const overlay=new Resvg(seasonalSvg,{fitTo:{mode:'width',value:1200},font:{fontFiles,fontDirs:[fontDir],loadSystemFonts:true,defaultFontFamily:'DejaVu Sans'}}).render().asPng();

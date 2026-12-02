@@ -51,7 +51,7 @@ export function showFeaturePanel(client, root, profile) {
       row.querySelector('strong').textContent = feature.title;
       row.querySelector('p').textContent = feature.description;
       const link = row.querySelector('a');
-      link.href = PREVIEW_ORIGIN + '/?feature=' + encodeURIComponent(feature.id);
+      link.href = PREVIEW_ORIGIN + (feature.previewPath ?? '/?feature=' + encodeURIComponent(feature.id));
       const button = row.querySelector('button');
       const state = row.querySelector('small');
       let saving = false;
