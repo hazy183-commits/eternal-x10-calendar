@@ -8,6 +8,7 @@ import './adminHomeScreen.js';
 import './adminWorkflowEnhancements.js';
 import './leaderAttendanceSummary.js';
 import './mobileVisualFixes.css';
+import { seasonalEventArtwork } from './christmasEventArtwork.js';
 
 // Vite serves public/ directly and copies it unchanged into production builds.
 const artworkBase = `${import.meta.env.BASE_URL}images/bosses/`;
@@ -110,7 +111,7 @@ function paintArtwork(element, url) {
   // Keep artwork visible even if production CSS drops its helper selector.
   element.style.backgroundImage = `url(${JSON.stringify(url)})`;
   const isSmallPortrait = url === frintezzaPortrait && element.matches(`.boss-gallery .boss-card, ${calendarArtworkSelector}`);
-  element.style.backgroundPosition = isSmallPortrait ? '50% 24%' : 'center';
+  element.style.backgroundPosition = url.includes('scene=frintezza') ? '70% 15%' : isSmallPortrait ? '50% 24%' : 'center';
   element.style.backgroundSize = 'cover';
   element.style.backgroundRepeat = 'no-repeat';
   const placeholder = element.querySelector(':scope > span');
@@ -135,7 +136,8 @@ export function applyBossArtwork(element, name = '') {
   const useFrintezzaPortrait = frintezzaCardsPortraitEnabled
     && isFrintezzaArtwork(defaultUrl)
     && element.matches(frintezzaPortraitSurfaces);
-  const url = useFrintezzaPortrait ? frintezzaPortrait : defaultUrl;
+  const normalUrl = useFrintezzaPortrait ? frintezzaPortrait : defaultUrl;
+  const url = element.matches('.boss-gallery .boss-card') ? normalUrl : seasonalEventArtwork(name, normalUrl);
   if (assigned.get(element) === url) {
     if (url && loadedArtworks.has(url)) paintArtwork(element, url);
     return;
@@ -161,3 +163,8 @@ export function refreshBossArtwork(root = document) {
     applyBossArtwork(element, element.dataset.bossName);
   });
 }
+window.addEventListener('orzel:event-art-changed', () => {
+  refreshBossArtwork();
+  const featured = document.querySelector('#nextEventCard .event-art-large');
+  if (featured && artworkNames.has(featured)) applyBossArtwork(featured, artworkNames.get(featured));
+});
