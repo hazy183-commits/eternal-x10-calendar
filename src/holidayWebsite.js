@@ -13,7 +13,7 @@ const greeting = document.querySelector('.holiday-greeting');
 let previous;
 
 function refreshChristmasTheme() {
-  const inSeason = isChristmasSeason();
+  const inSeason = isChristmasSeason(new Date(), 5);
   const festive = (preview || inSeason) && resolveFeature('christmas-theme', settings, feature);
   const snow = (preview || inSeason) && resolveFeature('christmas-snow', settings, feature);
   if (festive === previous && snow === previousSnow) return;
