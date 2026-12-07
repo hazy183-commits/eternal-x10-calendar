@@ -1,4 +1,5 @@
 import { allianceFarmAreas, allianceSpawns } from './allianceSpawns.js';
+import { isTownMap } from './questTownMaps.js';
 
 const INTERLUDE_WORLD_MAP = '/quest-maps/epic-world.jpg';
 const worldPin = (x, y, label) => ({ x, y, label });
@@ -184,7 +185,7 @@ function mapMarkup(map) {
   const pointData = escapeHtml(JSON.stringify(safePoints));
   const worldPointData = escapeHtml(JSON.stringify(worldPoints));
   const mapRatio = map.aspectRatio || 1;
-  return `<figure class="quest-map-card"><button type="button" class="quest-map-link" aria-label="Otwórz pełną mapę świata Interlude z zaznaczonym regionem: ${label}" data-quest-map data-map-src="${src}" data-map-world-src="${worldSrc}" data-map-label="${label}" data-map-ratio="${mapRatio}" data-map-points="${pointData}" data-map-world-points="${worldPointData}"><span class="quest-map-image-frame" style="--map-ratio:${mapRatio}"><img src="${src}" alt="Wycinek mapy Interlude: ${label}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.closest('.quest-map-link').classList.add('is-image-missing')" />${pins}</span><span class="quest-map-open" aria-hidden="true">⌕</span></button><figcaption><span>${label}</span><span class="quest-map-mark-count">${safePoints.length} ${safePoints.length === 1 ? 'CEL' : 'CELE'}</span></figcaption></figure>`;
+  return `<figure class="quest-map-card"><button type="button" class="quest-map-link" aria-label="${isTownMap(map.src) ? 'Otwórz mapę miasta z zaznaczonym celem' : 'Otwórz pełną mapę świata Interlude z zaznaczonym regionem'}: ${label}" data-quest-map data-map-src="${src}" data-map-world-src="${worldSrc}" data-map-label="${label}" data-map-ratio="${mapRatio}" data-map-points="${pointData}" data-map-world-points="${worldPointData}"><span class="quest-map-image-frame" style="--map-ratio:${mapRatio}"><img src="${src}" alt="Wycinek mapy Interlude: ${label}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.closest('.quest-map-link').classList.add('is-image-missing')" />${pins}</span><span class="quest-map-open" aria-hidden="true">⌕</span></button><figcaption><span>${label}</span><span class="quest-map-mark-count">${safePoints.length} ${safePoints.length === 1 ? 'CEL' : 'CELE'}</span></figcaption></figure>`;
 }
 
 function mobMarkup(mob) {
@@ -285,12 +286,17 @@ export function openQuestMap(link) {
   const modal = ensureQuestMapModal();
   (link.closest('dialog') || document.body).append(modal);
   const label = link.dataset.mapLabel || 'Mapa questa';
+  const town = link.dataset.mapView === 'town' || isTownMap(link.dataset.mapSrc || '');
   let points = [];
   try { points = JSON.parse(link.dataset.mapWorldPoints || '[]'); } catch { points = []; }
+  if (town && link.dataset.mapPoints) {
+    try { points = JSON.parse(link.dataset.mapPoints); } catch { points = []; }
+  }
+  modal.querySelector('.quest-map-lightbox-kicker').textContent = town ? 'MAPA MIASTA · CEL QUESTA' : 'PEŁNA MAPA ŚWIATA · INTERLUDE';
   const spawnControls = modal.querySelector('.quest-map-spawn-controls');
   const spawnSelect = spawnControls.querySelector('select');
   const mobs = allianceSpawns[link.dataset.allianceArea]?.filter(mob => mob.tier <= Number(link.dataset.allianceTier)) || [];
-  if (!points.length && !mobs.length) points = [{ x: 50, y: 55, label: 'Lokalizacja orientacyjna' }];
+  if (!town && !points.length && !mobs.length) points = [{ x: 50, y: 55, label: 'Lokalizacja orientacyjna' }];
   const basePoints = points;
   const wrap = modal.querySelector('.quest-map-lightbox-image-wrap');
   const stage = modal.querySelector('.quest-map-lightbox-stage');
@@ -306,7 +312,7 @@ export function openQuestMap(link) {
   reset.textContent = focused ? 'Cały świat' : '100%';
   reset.setAttribute('aria-label', focused ? 'Pokaż całą mapę świata' : 'Dopasuj mapę do ekranu');
   const image = document.createElement('img');
-  image.alt = `Pełna mapa świata Interlude — ${label}`;
+  image.alt = `${town ? 'Mapa miasta' : 'Pełna mapa świata Interlude'} — ${label}`;
   image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
   const fitImage = () => {
@@ -343,7 +349,7 @@ export function openQuestMap(link) {
   wrap.style.removeProperty('width');
   wrap.style.removeProperty('height');
   wrap.append(image);
-  image.src = link.dataset.mapWorldSrc || INTERLUDE_WORLD_MAP;
+  image.src = (town && link.dataset.mapSrc) || link.dataset.mapWorldSrc || INTERLUDE_WORLD_MAP;
   modal._mapResizeHandler = fitImage;
   window.addEventListener('resize', fitImage);
   const legend = modal.querySelector('.quest-map-lightbox-legend-text');
@@ -356,14 +362,14 @@ export function openQuestMap(link) {
         coordinates: [x, y, z].join(', ')
       }));
     }
-    center = {
+    center = points.length ? {
       x: (Math.min(...points.map(point => point.x)) + Math.max(...points.map(point => point.x))) / 200,
       y: (Math.min(...points.map(point => point.y)) + Math.max(...points.map(point => point.y))) / 200
-    };
+    } : { x: .5, y: .5 };
     const description = mob ? `${mob.badge} · ${mob.name} · ${points.length} pkt. Wybierz punkt, aby zobaczyć współrzędne.` : '';
     const areaNames = [...new Set(areas.map(area => area.badge))];
     const colors = { Soldier: 'S · Soldier (zielony)', Captain: 'C · Captain (niebieski)', General: 'G · General (pomarańczowy)' };
-    legend.textContent = areaNames.length ? areaNames.map(badge => colors[badge]).join('   /   ') : description || points.map((point, index) => `${index + 1}. ${point.label || label}`).join(' · ');
+    legend.textContent = areaNames.length ? areaNames.map(badge => colors[badge]).join('   /   ') : description || points.map((point, index) => `${index + 1}. ${point.label || label}`).join(' · ') || link.dataset.mapNote || '';
     points.forEach((point, index) => {
       if (areas.length) {
         const circle = document.createElement('span');
