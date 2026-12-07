@@ -2,6 +2,7 @@ import { epicQuestEntries, openQuestMap } from './epicQuestGuides.js';
 import usefulQuests from './usefulQuestData.json';
 import quests from './thirdClassQuestData.json';
 import './thirdClassQuests.css';
+import { WORLD_MAP, questWorldPoints, waypointPoints } from './questWorldMaps.js';
 
 
 const races = ['Ludzie', 'Elfy', 'Mroczne elfy', 'Orkowie', 'Krasnoludy'];
@@ -368,7 +369,13 @@ export function installThirdClassQuests() {
         row.append(coordinates);
       }
       const images = element('div', '', 'third-class-maps');
-      for (const [url, label, point, worldPoints, allianceMap] of step.images) {
+      const stepImages = [...step.images];
+      if (step.waypoints?.length && !stepImages.some(image => image[0] === WORLD_MAP)) {
+        stepImages.push([WORLD_MAP, 'Cele kroku · ' + (step.title || quest.name), null, waypointPoints(step)]);
+      }
+      for (const imageData of stepImages) {
+        const [url, label, point, , allianceMap] = imageData;
+        const worldPoints = questWorldPoints(imageData, step);
         const link = element('button');
         link.type = 'button';
         link.setAttribute('aria-label', 'Powiększ: ' + label);
@@ -404,6 +411,12 @@ export function installThirdClassQuests() {
           link.append(element('span', label, 'quest-map-caption'));
         }
         images.append(link);
+        if (worldPoints.length && url !== WORLD_MAP) {
+          const detail = element('button', 'Ilustracja szczegółowa · ' + label, 'quest-map-detail-button');
+          detail.type = 'button';
+          detail.addEventListener('click', () => showImage(url, label, step, point));
+          images.append(detail);
+        }
       }
       if (images.children.length) row.append(images);
       steps.append(row);
