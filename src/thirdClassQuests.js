@@ -3,6 +3,7 @@ import usefulQuests from './usefulQuestData.json';
 import quests from './thirdClassQuestData.json';
 import './thirdClassQuests.css';
 import { WORLD_MAP, questWorldPoints, waypointPoints } from './questWorldMaps.js';
+import { isTownMap, townQuestPoints } from './questTownMaps.js';
 
 
 const races = ['Ludzie', 'Elfy', 'Mroczne elfy', 'Orkowie', 'Krasnoludy'];
@@ -375,15 +376,18 @@ export function installThirdClassQuests() {
       }
       for (const imageData of stepImages) {
         const [url, label, point, , allianceMap] = imageData;
-        const worldPoints = questWorldPoints(imageData, step);
+        const town = isTownMap(url);
+        const worldPoints = town ? townQuestPoints(url, step) : questWorldPoints(imageData, step);
         const link = element('button');
         link.type = 'button';
         link.setAttribute('aria-label', 'Powiększ: ' + label);
-        if (worldPoints?.length || allianceMap) {
-          link.setAttribute('aria-label', 'Otwórz pełną mapę świata: ' + label);
+        if (town || worldPoints?.length || allianceMap) {
+          link.setAttribute('aria-label', (town ? 'Otwórz mapę miasta: ' : 'Otwórz pełną mapę świata: ') + label);
           link.dataset.mapLabel = label;
-          link.dataset.mapWorldSrc = '/quest-maps/world.jpg';
-          link.dataset.mapFocus = 'true';
+          link.dataset.mapWorldSrc = town ? url : WORLD_MAP;
+          link.dataset.mapView = town ? 'town' : 'world';
+          link.dataset.mapFocus = town ? 'false' : 'true';
+          if (town && !worldPoints.length) link.dataset.mapNote = 'Cel tego kroku jest poza miastem. Otwórz osobną mapę z zaznaczoną lokalizacją Reorina.';
           link.dataset.mapWorldPoints = JSON.stringify(worldPoints);
           if (allianceMap) {
             link.dataset.allianceArea = allianceMap.area;
@@ -411,7 +415,7 @@ export function installThirdClassQuests() {
           link.append(element('span', label, 'quest-map-caption'));
         }
         images.append(link);
-        if (worldPoints.length && url !== WORLD_MAP) {
+        if (!town && worldPoints.length && url !== WORLD_MAP) {
           const detail = element('button', 'Ilustracja szczegółowa · ' + label, 'quest-map-detail-button');
           detail.type = 'button';
           detail.addEventListener('click', () => showImage(url, label, step, point));
